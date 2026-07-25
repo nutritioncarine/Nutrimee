@@ -6,10 +6,16 @@
 ## 1. Le produit en une phrase
 
 **Nutrimee** est un logiciel SaaS **mono-praticien** de gestion de consultations,
-à destination des **micronutritionnistes et naturopathes** exerçant en libéral.
+pour des **praticiens du bien-être et de la nutrition** exerçant en libéral.
 Il couvre le cycle de vie d'une consultation : fiche client, anamnèse, suivi de
 l'évolution (poids/mesures), protocole de compléments, formulaires de consultation,
 gestion documentaire et messagerie praticien → client.
+
+> **Cible volontairement ouverte.** Le cahier des charges s'appuie sur le cas
+> micronutrition/naturopathie, mais le produit **ne doit pas figer** une profession
+> ni un pays précis (ni dans l'UI, ni dans le marketing). Garder les libellés
+> (professions, spécialités), la marque et la locale **configurables / i18n-ready**,
+> pour pouvoir élargir l'audience plus tard. Ne pas hardcoder « France » / une niche.
 
 Périmètre actuel = **V1, module « Consultations »** uniquement. Le module IA
 (recettes / plans alimentaires, vérification d'interactions) est **hors périmètre V1**.
@@ -21,8 +27,9 @@ Référence fonctionnelle : `docs/cahier-des-charges.md` (recodage d'un prototyp
 | Couche | Choix | Notes |
 |---|---|---|
 | Framework | **Next.js** (App Router) | Front + back (route handlers / server actions) |
-| Hébergement | **OVH (HDS)** — cible | ⚠️ voir §6.1 : incohérence Vercel↔HDS à confirmer. Cible cohérente = tout OVH HDS |
-| Base de données | **PostgreSQL** | ⚠️ voir §6.1 : Neon n'est **pas** HDS → la base (qui contient les données santé) doit être HDS → PostgreSQL managé OVH |
+| Hébergement — **dev/test** | **Vercel** | phase actuelle : **données fictives uniquement, pas de vraies données patients** |
+| Hébergement — **cible prod** | **OVH (HDS)** | migration prévue avant toute vraie donnée de santé (voir §6.1) |
+| Base de données | **PostgreSQL** (Neon en dev → PostgreSQL managé OVH en prod) | Neon n'est **pas** HDS → migration de la base avec le reste (voir §6.1) |
 | ORM | **Prisma** ✅ | confirmé |
 | Auth praticien | Email + mot de passe + **2FA** ✅ | « faire confiance à cet ordinateur » ; sinon déconnexion auto après **8 h** |
 | Auth client | **Lien magique expirant** par email ✅ | pas de compte/mot de passe ; lien à usage unique, expiration courte |
@@ -98,19 +105,28 @@ de bug applicatif**. Toute requête sur des données client DOIT être filtrée 
 - **ORM** : Prisma.
 - **Captures d'écran** du prototype disponibles dans `docs/screenshots/` (référence graphique).
 
-### 6.1 ⚠️ À CONFIRMER — bloquant : où héberger l'app + la base ?
-Contradiction restante : la demande initiale était **Next.js sur Vercel + Neon**, mais
-les données de santé (anamnèse, protocole) vivent **dans la base**. Stocker seulement les
-*fichiers* en HDS OVH **ne suffit pas** : la base doit aussi être HDS. Neon n'est pas HDS.
-→ Chaîne cohérente = **tout OVH HDS** (app Next.js + PostgreSQL managé + fichiers).
-Vercel/Neon ne resteraient possibles que pour une **bêta sans vraies données patients**.
-**Décision à confirmer avant tout dev applicatif.**
+### 6.1 ✅ Hébergement — tranché : Vercel/Neon en dev, migration OVH HDS ensuite
+Phase actuelle : **dev/test sur Vercel + Neon avec données FICTIVES uniquement**
+(aucune vraie donnée patient tant qu'on n'est pas HDS). Migration prévue vers **OVH HDS**
+(app + PostgreSQL managé + fichiers) avant toute mise en prod avec de vraies données.
 
-### 6.7 ⚠️ À CADRER — validation « automatisée » des comptes praticiens
-Automatiser la vérification **identité + diplômes** est partiellement réalisable
-(vérif. format/SIRET, upload de justificatifs, contrôles automatiques) mais
-l'authenticité d'un diplôme de naturopathe n'est pas vérifiable via un registre officiel.
-Prévoir vraisemblablement un **fallback revue manuelle** pour les cas non concluants.
+→ **Impératif d'architecture : garder la migration facile.** Isoler les dépendances
+d'infrastructure derrière des adaptateurs / variables d'env, ne rien coupler à des API
+propriétaires Vercel :
+- **Stockage fichiers** : interface `Storage` (S3-compatible) → impl. dev (ex. Vercel Blob
+  ou bucket S3-compatible) puis impl. **OVH Object Storage HDS** en prod. Pas d'appel direct
+  à un SDK propriétaire dans le code métier.
+- **Base** : PostgreSQL standard via Prisma, `DATABASE_URL` en env. Éviter les extensions
+  spécifiques Neon. Pas de logique dépendant du serverless driver.
+- **Emails** : abstraction `Mailer` → SMTP **OVH** (fonctionne depuis n'importe quel host).
+- **Secrets** : uniquement via variables d'env (`.env.local` en dev, config Vercel en test).
+- **Pas de vraies données de santé sur Vercel/Neon** : garder un jeu de données de démo.
+
+### 6.7 ✅ Validation des comptes praticiens — tranché
+Flux : **upload de justificatifs (identité + diplômes) + contrôles automatiques**
+(format, SIRET/cohérence) **avec fallback revue manuelle** pour les cas non concluants.
+L'authenticité d'un diplôme n'étant pas vérifiable via un registre officiel, la revue
+manuelle reste le filet de sécurité. Un **back-office admin** minimal est donc nécessaire.
 
 ## 7. Priorisation MoSCoW (rappel)
 

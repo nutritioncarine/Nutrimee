@@ -3,10 +3,10 @@
 > Source : cahier des charges V1 (`.docx`). Ces captures servent de **référence
 > ergonomique/graphique**, pas de spécification figée (cf. §9.2 du cahier des charges).
 
-⚠️ **Le prototype portait la marque « nutrimelo », ciblait les diététiciens et la
-Belgique.** Le produit cible (Nutrimee) vise les **micronutritionnistes/naturopathes
-en France** avec hébergement **HDS**. Les captures sont donc une base d'inspiration UI,
-à réadapter (marque, wording, périmètre V1).
+⚠️ **Le prototype portait la marque « nutrimelo », des libellés « diététicien » et la
+Belgique.** Le produit (Nutrimee) garde une **cible volontairement ouverte** (profession
+et pays non figés) et vise à terme un hébergement **HDS**. Les captures sont une base
+d'inspiration UI, à réadapter (marque, wording, périmètre V1) — sans hardcoder une niche.
 
 ## Fichiers
 
