@@ -146,11 +146,31 @@ manuelle reste le filet de sécurité. Un **back-office admin** minimal est donc
 - Toute requête base filtrée par tenant (voir §4).
 - Tests d'acceptation : voir section 8 du cahier des charges.
 
-## 9. Commandes (à compléter une fois le projet initialisé)
+## 9. Commandes
 
 ```bash
-# npm run dev      # serveur de dev
-# npm run build    # build production
-# npm run lint     # lint
-# npx prisma ...   # migrations
+npm run dev            # serveur de dev (http://localhost:3000)
+npm run build          # prisma generate + build production
+npm run start          # serveur production
+npm run lint           # eslint (next/core-web-vitals)
+npm run typecheck      # tsc --noEmit
+npm run prisma:migrate # migrations (nécessite DATABASE_URL joignable)
+npm run db:seed        # modèles standards + praticien démo (demo@nutrimee.app / Demo123456)
 ```
+
+### État d'avancement
+- **Lot 1 ✅** : scaffold Next.js (App Router, TS) + Tailwind + next-intl (fr) ;
+  schéma Prisma complet (toutes entités du §5 + auth + RGPD) ; adaptateurs d'infra
+  (`lib/storage`, `lib/mailer`, `lib/db`, `lib/env`) ; garde-fou tenant (`lib/tenant`) ;
+  **auth praticien** (mot de passe + 2FA TOTP + sessions 8 h + « appareil de confiance » 30 j) ;
+  pages login/register/2FA + dashboard protégé ; seed (modèles standards + démo).
+- Prochains lots : 2) clients (liste/fiche/santé) · 3) suivi & protocole · 4) formulaires + PDF ·
+  5) documents + messagerie + emails OVH · 6) annuaire + validation compte · 7) Stripe + RGPD.
+
+### Architecture — repères
+- `src/lib/tenant.ts` : **toute** requête sur données client passe par `requireTenantId()` /
+  `getTenantClient()` (isolation multi-tenant, §4).
+- `src/lib/storage`, `src/lib/mailer` : interfaces portables (dev local → OVH HDS en prod, §6.1).
+- `src/lib/auth/*` : `password` (bcrypt), `totp` (otplib), `session` (jose, cookies httpOnly),
+  `current-user` (`requirePractitioner`). Middleware : protection edge légère (`src/middleware.ts`).
+- i18n : `src/i18n/` (next-intl, locale unique `fr` en V1, sans routing d'URL).

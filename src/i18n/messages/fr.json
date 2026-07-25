@@ -1,0 +1,48 @@
+{
+  "common": {
+    "brand": "Nutrimee",
+    "appName": "Nutrimee",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "loading": "Chargement…",
+    "email": "Email",
+    "password": "Mot de passe",
+    "signIn": "Se connecter",
+    "signOut": "Se déconnecter",
+    "signUp": "Créer mon compte"
+  },
+  "auth": {
+    "loginTitle": "Connexion praticien",
+    "loginSubtitle": "Accédez à votre espace de gestion des consultations.",
+    "registerTitle": "Créer un compte praticien",
+    "registerSubtitle": "Quelques informations pour démarrer.",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "profession": "Profession / spécialité",
+    "trustDevice": "Faire confiance à cet ordinateur (30 jours)",
+    "twoFactorTitle": "Vérification en deux étapes",
+    "twoFactorSubtitle": "Saisissez le code à 6 chiffres de votre application d'authentification.",
+    "twoFactorCode": "Code à 6 chiffres",
+    "twoFactorSetupTitle": "Activer la double authentification (2FA)",
+    "twoFactorSetupSubtitle": "Scannez le QR code avec Google Authenticator, Authy, etc., puis saisissez le code généré.",
+    "verify": "Vérifier",
+    "activate": "Activer",
+    "invalidCredentials": "Email ou mot de passe incorrect.",
+    "invalidCode": "Code incorrect ou expiré.",
+    "emailInUse": "Cet email est déjà utilisé.",
+    "alreadyHaveAccount": "Vous avez déjà un compte ?",
+    "noAccount": "Pas encore de compte ?"
+  },
+  "dashboard": {
+    "title": "Tableau de bord",
+    "greeting": "Bonjour {name}",
+    "subtitle": "Aperçu de votre activité.",
+    "activeClients": "Clients actifs",
+    "nav": {
+      "dashboard": "Tableau de bord",
+      "clients": "Mes clients",
+      "library": "Documents & ressources",
+      "directory": "Mon profil public"
+    }
+  }
+}

@@ -1,0 +1,375 @@
+// Nutrimee — schéma de données V1 (module Consultations)
+// Voir CLAUDE.md §4 (isolation multi-tenant, RÈGLE CRITIQUE) et §5 (entités).
+// PostgreSQL standard (Neon en dev → PostgreSQL managé OVH HDS en prod).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum SubscriptionStatus {
+  TRIALING // essai gratuit (jusqu'à 3 clients)
+  ACTIVE
+  PAST_DUE // échec de paiement, période de grâce
+  READ_ONLY // suspendu → lecture seule (6 mois), voir CLAUDE.md §6.0
+  CANCELED
+}
+
+enum VerificationStatus {
+  PENDING // justificatifs non encore fournis
+  AUTO_APPROVED // contrôles automatiques concluants
+  MANUAL_REVIEW // fallback revue manuelle
+  APPROVED
+  REJECTED
+}
+
+enum FollowUpStatus {
+  ACTIVE
+  PAUSED
+  ENDED
+}
+
+enum Sex {
+  FEMALE
+  MALE
+  OTHER
+  UNSPECIFIED
+}
+
+enum FormTemplateStatus {
+  STANDARD // bibliothèque fournie, non modifiable, copiable
+  PERSONAL // créé/copié par le praticien
+}
+
+enum FormInstanceStatus {
+  DRAFT
+  SHARED // partagé au client pour remplissage en amont
+  COMPLETED
+}
+
+enum DocumentKind {
+  IDENTITY
+  OTHER
+}
+
+enum DocumentStatus {
+  REQUESTED // demande envoyée, en attente
+  RECEIVED // fichier reçu/uploadé
+}
+
+enum MagicLinkPurpose {
+  FORM_FILL
+  DOCUMENT_UPLOAD
+  CLIENT_PORTAL
+}
+
+// ---------------------------------------------------------------------------
+// Praticien (tenant racine) + auth
+// ---------------------------------------------------------------------------
+
+model Practitioner {
+  id           String @id @default(cuid())
+  email        String @unique
+  passwordHash String
+
+  firstName String
+  lastName  String
+
+  // Profil public / annuaire (cible laissée ouverte : profession libre, i18n-ready)
+  profession    String? // libellé libre (ex. "Naturopathe", "Micronutrition", ...)
+  specialties   String[] @default([])
+  bio           String?
+  city          String?
+  postalCode    String?
+  country       String? // non figé, laissé ouvert
+  phone         String?
+  listedInDirectory Boolean @default(false) // "apparaître dans l'annuaire OUI/NON"
+
+  // 2FA (TOTP)
+  twoFactorSecret    String? // secret TOTP (chiffrement au repos, voir CLAUDE.md §6.0)
+  twoFactorEnabledAt DateTime?
+
+  // Abonnement Stripe
+  subscriptionStatus   SubscriptionStatus @default(TRIALING)
+  stripeCustomerId     String?
+  stripeSubscriptionId String?
+  readOnlyUntil        DateTime? // fin de la période lecture seule (6 mois)
+
+  verificationStatus VerificationStatus @default(PENDING)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  clients        Client[]
+  formTemplates  FormTemplate[]
+  messages       Message[]
+  trustedDevices TrustedDevice[]
+  verificationDocuments PractitionerVerificationDoc[]
+  auditLogs      AuditLog[]
+
+  @@index([listedInDirectory])
+}
+
+// Appareil de confiance : permet de sauter la 2FA pendant 30 jours.
+model TrustedDevice {
+  id             String   @id @default(cuid())
+  practitionerId String
+  tokenHash      String   @unique // hash du token stocké côté cookie
+  label          String? // user-agent tronqué, indicatif
+  expiresAt      DateTime
+  createdAt      DateTime @default(now())
+  lastUsedAt     DateTime @default(now())
+
+  practitioner Practitioner @relation(fields: [practitionerId], references: [id], onDelete: Cascade)
+
+  @@index([practitionerId])
+}
+
+// Justificatifs de validation de compte (identité + diplômes).
+model PractitionerVerificationDoc {
+  id             String   @id @default(cuid())
+  practitionerId String
+  kind           String // "identity" | "diploma" | ...
+  storageKey     String
+  fileName       String
+  autoCheckPassed Boolean?
+  createdAt      DateTime @default(now())
+
+  practitioner Practitioner @relation(fields: [practitionerId], references: [id], onDelete: Cascade)
+
+  @@index([practitionerId])
+}
+
+// ---------------------------------------------------------------------------
+// Client (patient)
+// ---------------------------------------------------------------------------
+
+model Client {
+  id             String @id @default(cuid())
+  practitionerId String // ⚠️ TENANT KEY — toute requête DOIT filtrer là-dessus
+
+  // Obligatoires
+  firstName String
+  lastName  String
+  email     String
+
+  // Informations personnelles
+  birthDate  DateTime?
+  sex        Sex?     @default(UNSPECIFIED)
+  phone      String?
+  address    String?
+  heightCm   Float? // nécessaire au calcul de l'IMC
+  profession String?
+  gp         String? // médecin traitant
+  specialists String? // séparés par des virgules
+
+  status FollowUpStatus @default(ACTIVE)
+
+  // Objectifs & nutrition
+  goals            String?
+  targetWeightKg   Float?
+  foodPreferences  String?
+  foodRestrictions String?
+  nutritionNotes   String?
+
+  // Bloc "À venir"
+  nextAppointmentAt   DateTime?
+  nextAppointmentTopics String? // "à voir ensemble au prochain rdv" (repris dans le mail de rappel)
+  futureNotes         String?
+  reminderSentAt      DateTime? // rappel J-14 envoyé
+
+  // Mémo interne praticien (non transmis au client)
+  privateNotes String?
+
+  consentGivenAt DateTime? // consentement RGPD données de santé
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  practitioner  Practitioner    @relation(fields: [practitionerId], references: [id], onDelete: Cascade)
+  healthRecord  HealthRecord?
+  measures      FollowUpMeasure[]
+  protocolLines ProtocolLine[]
+  formInstances FormInstance[]
+  documents     Document[]
+  messages      Message[]
+  magicLinks    MagicLink[]
+
+  @@index([practitionerId, status])
+  @@index([practitionerId, lastName])
+}
+
+// Anamnèse — 1 par client. Données de santé sensibles (RGPD art. 9).
+model HealthRecord {
+  id        String @id @default(cuid())
+  clientId  String @unique
+  allergies         String?
+  medicalHistory    String?
+  currentTreatments String?
+  familyHistory     String?
+  updatedAt DateTime @updatedAt
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+}
+
+// Mesure de suivi — N par client, historisées (3 courbes + IMC).
+model FollowUpMeasure {
+  id          String   @id @default(cuid())
+  clientId    String
+  measuredAt  DateTime @default(now())
+  weightKg    Float?
+  fatMassKg   Float?
+  leanMassKg  Float?
+  waistCm     Float?
+  bmi         Float? // calculé à partir du dernier poids + taille (poids / taille²)
+  createdAt   DateTime @default(now())
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId, measuredAt])
+}
+
+// Ligne de protocole — historique complet conservé. Donnée sensible.
+model ProtocolLine {
+  id         String    @id @default(cuid())
+  clientId   String
+  supplement String
+  brand      String?
+  dosage     String?
+  startDate  DateTime?
+  endDate    DateTime? // null = en cours
+  goal       String? // pourquoi prescrit (ex. "soutien immunitaire")
+  createdAt  DateTime  @default(now())
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+}
+
+// ---------------------------------------------------------------------------
+// Formulaires
+// ---------------------------------------------------------------------------
+
+// Modèle de formulaire. Versionné : modifier un modèle déjà utilisé crée une
+// nouvelle version (même groupId) ; les instances existantes restent figées.
+model FormTemplate {
+  id             String             @id @default(cuid())
+  practitionerId String? // null pour la bibliothèque STANDARD (copiable, non modifiable)
+  groupId        String // identifiant stable partagé entre versions
+  version        Int                @default(1)
+  isLatest       Boolean            @default(true)
+  status         FormTemplateStatus @default(PERSONAL)
+  title          String
+  description    String?
+  // Structure des champs (types : SHORT_TEXT, LONG_TEXT, SINGLE_CHOICE,
+  // MULTI_CHOICE, SCALE, CHECKBOX, DATE). Stockée en JSON pour flexibilité.
+  fields         Json
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  practitioner Practitioner?  @relation(fields: [practitionerId], references: [id], onDelete: Cascade)
+  instances    FormInstance[]
+
+  @@index([practitionerId, isLatest])
+  @@index([groupId, version])
+}
+
+// Instance de formulaire — figée sur la version du modèle utilisée.
+model FormInstance {
+  id         String             @id @default(cuid())
+  clientId   String
+  templateId String // version précise du modèle utilisée
+  status     FormInstanceStatus @default(DRAFT)
+  answers    Json               @default("{}")
+  shareToken String?            @unique // lien magique de remplissage client
+  sharedAt   DateTime?
+  completedAt DateTime?
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+
+  client   Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  template FormTemplate @relation(fields: [templateId], references: [id])
+
+  @@index([clientId])
+}
+
+// ---------------------------------------------------------------------------
+// Documents & messagerie
+// ---------------------------------------------------------------------------
+
+model Document {
+  id         String         @id @default(cuid())
+  clientId   String
+  kind       DocumentKind   @default(OTHER)
+  status     DocumentStatus @default(REQUESTED)
+  title      String
+  storageKey String? // clé dans le stockage S3-compatible (null tant que non reçu)
+  fileName   String?
+  mimeType   String?
+  sizeBytes  Int?
+  requestedAt DateTime      @default(now())
+  receivedAt  DateTime?
+
+  client   Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  messages Message[]
+
+  @@index([clientId, status])
+}
+
+// Messagerie strictement praticien → client (sens unique en V1).
+model Message {
+  id             String   @id @default(cuid())
+  clientId       String
+  practitionerId String
+  body           String
+  documentId     String? // pièce jointe éventuelle
+  sentAt         DateTime @default(now())
+
+  client       Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  practitioner Practitioner @relation(fields: [practitionerId], references: [id], onDelete: Cascade)
+  document     Document?    @relation(fields: [documentId], references: [id], onDelete: SetNull)
+
+  @@index([clientId, sentAt])
+}
+
+// Lien magique (accès client sans compte) : usage unique, expiration courte.
+model MagicLink {
+  id         String           @id @default(cuid())
+  clientId   String
+  purpose    MagicLinkPurpose
+  tokenHash  String           @unique
+  targetId   String? // formInstanceId ou documentId selon purpose
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime         @default(now())
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+}
+
+// ---------------------------------------------------------------------------
+// RGPD — journal d'accès (qui a consulté/modifié quelle fiche, quand)
+// ---------------------------------------------------------------------------
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  practitionerId String
+  action         String // ex. "client.view", "client.update", "document.download"
+  entityType     String
+  entityId       String
+  ip             String?
+  createdAt      DateTime @default(now())
+
+  practitioner Practitioner @relation(fields: [practitionerId], references: [id], onDelete: Cascade)
+
+  @@index([practitionerId, createdAt])
+}
