@@ -21,16 +21,21 @@ Référence fonctionnelle : `docs/cahier-des-charges.md` (recodage d'un prototyp
 | Couche | Choix | Notes |
 |---|---|---|
 | Framework | **Next.js** (App Router) | Front + back (route handlers / server actions) |
-| Hébergement | **Vercel** | ⚠️ voir §6 — tension avec l'exigence HDS du cahier des charges |
-| Base de données | **Neon** (PostgreSQL serverless) | ⚠️ voir §6 — Neon standard n'est pas certifié HDS |
-| ORM | Prisma (proposé, à confirmer) | |
-| Auth | À trancher (praticien + client) | voir §6 |
-| Paiement | Stripe (abonnement mensuel) | PCI-DSS délégué, jamais de données bancaires en direct |
-| Stockage fichiers | À trancher (Neon ne stocke pas de fichiers) | Vercel Blob / S3-compatible |
-| Emails transactionnels | À trancher (Resend / Postmark / …) | rappels RDV, demandes de docs, liens client |
+| Hébergement | **OVH (HDS)** — cible | ⚠️ voir §6.1 : incohérence Vercel↔HDS à confirmer. Cible cohérente = tout OVH HDS |
+| Base de données | **PostgreSQL** | ⚠️ voir §6.1 : Neon n'est **pas** HDS → la base (qui contient les données santé) doit être HDS → PostgreSQL managé OVH |
+| ORM | **Prisma** ✅ | confirmé |
+| Auth praticien | Email + mot de passe + **2FA** ✅ | « faire confiance à cet ordinateur » ; sinon déconnexion auto après **8 h** |
+| Auth client | **Lien magique expirant** par email ✅ | pas de compte/mot de passe ; lien à usage unique, expiration courte |
+| Paiement | **Stripe** ✅ | abonnement mensuel ; **essai gratuit = jusqu'à 3 clients** ; grille tarifaire **au volume de clients** ; factures + TVA via Stripe |
+| Stockage fichiers | **Stockage HDS OVH** ✅ | S3-compatible OVH dans le périmètre HDS |
+| Emails transactionnels | **OVH** ✅ | rappels RDV, demandes de docs, liens magiques client. **Pas de SMS** en V1 |
+| Chiffrement | **Au repos (base + fichiers) + TLS en transit** ✅ | pas de chiffrement applicatif par colonne (choix perf) ; s'appuyer sur le chiffrement au repos HDS |
 | UI | Tailwind CSS + shadcn/ui (proposé) | responsive web, FR uniquement en V1 (i18n-ready) |
 
 Langue de l'interface : **français** en V1, mais **architecturer i18n dès le départ**.
+
+Référence graphique : `docs/screenshots/` (prototype Lovable, marque « nutrimelo » →
+à réadapter). Ne pas reprendre les écrans hors périmètre V1 (agenda/réservation, etc.).
 
 ## 3. Rôles / acteurs
 
@@ -38,8 +43,9 @@ Langue de l'interface : **français** en V1, mais **architecturer i18n dès le d
   formulaires, documents, profil public (annuaire).
 - **Client** : accès limité (remplir formulaires, transmettre documents, lire les
   messages). **Ne peut pas répondre en texte libre.** Modalité d'accès à trancher (§6).
-- **Admin plateforme** : évoqué mais non spécifié. Nécessaire au moins pour la
-  **validation manuelle des comptes praticiens** (identité + diplômes) en V1. À clarifier (§6).
+- **Admin plateforme** : validation des comptes praticiens (identité + diplômes)
+  prévue **automatisée** en V1 (voir §6.7 — réalisme à cadrer). Profil praticien avec
+  option « apparaître dans l'annuaire OUI/NON ».
 
 ## 4. Isolation multi-tenant — RÈGLE CRITIQUE
 
@@ -74,25 +80,37 @@ de bug applicatif**. Toute requête sur des données client DOIT être filtrée 
 - **Rappel RDV** : mail au client 2 semaines avant la date « prochain RDV » (praticien en Cci),
   incluant le champ « à voir au prochain RDV ».
 
-## 6. ⚠️ Décisions ouvertes / points à trancher (BLOQUANT avant dev)
+## 6. Décisions
 
-1. **HDS vs Vercel/Neon** — Le cahier des charges impose un **hébergement HDS** (données
-   de santé, France). **Ni Vercel ni Neon standard ne sont certifiés HDS.** À arbitrer :
-   (a) V1 en bêta sans vraies données patients puis migration HDS, (b) basculer sur un
-   hébergeur HDS compatible Next.js (ex. Scaleway), (c) accepter le risque en connaissance
-   de cause. **Décision structurante — voir avec un juriste santé.**
-2. **Authentification client** : compte + mot de passe, lien magique par email, ou code SMS ?
-   (lien non expirant déconseillé vu la sensibilité).
-3. **Périmètre V1** : annuaire public (Should) — dedans/dehors ? Module créneaux/réservation
-   (Could, orienté V2) — confirmé hors V1 ?
-4. **Stockage fichiers** : provider + formats acceptés + taille max + antivirus + rétention.
-5. **Emails / SMS** : provider transactionnel ; SMS nécessaire (rappels, auth client) ?
-6. **Facturation** : essai gratuit ? grille tarifaire ? factures + TVA via Stripe ?
-   Gestion échec de paiement (spec : accès lecture seule 6 mois puis migration à la charge du praticien).
-7. **Admin plateforme** : back-office de validation des comptes en V1 ?
-8. **Chiffrement des données de santé** : chiffrement au niveau colonne applicatif, ou
-   s'appuyer sur le chiffrement au repos de la base ?
-9. **Prototype Lovable** : a-t-on l'export/code + les captures d'écran (Figures 1–26) en référence ?
+### 6.0 Tranchées ✅
+- **Auth client** : lien magique **expirant** par email (usage unique).
+- **Auth praticien** : email + mot de passe + **2FA**, option « faire confiance à cet
+  ordinateur », déconnexion auto après **8 h** sinon.
+- **Périmètre V1** : annuaire public **DANS** la V1 ; **export PDF** formulaire **DANS** la V1 ;
+  module créneaux/réservation **HORS** V1 ; **pas de logique conditionnelle** de formulaire en V1.
+- **Paiement** : Stripe ; **essai gratuit jusqu'à 3 clients** ; tarification **au volume de
+  clients** ; factures + TVA via Stripe ; échec de paiement → lecture seule 6 mois puis
+  migration à la charge du praticien.
+- **Emails** : provider **OVH**. **Pas de SMS** en V1.
+- **Stockage fichiers** : **HDS OVH** (S3-compatible).
+- **Chiffrement** : au repos (base + fichiers) + TLS en transit ; **pas** de chiffrement
+  applicatif par colonne (priorité performance).
+- **ORM** : Prisma.
+- **Captures d'écran** du prototype disponibles dans `docs/screenshots/` (référence graphique).
+
+### 6.1 ⚠️ À CONFIRMER — bloquant : où héberger l'app + la base ?
+Contradiction restante : la demande initiale était **Next.js sur Vercel + Neon**, mais
+les données de santé (anamnèse, protocole) vivent **dans la base**. Stocker seulement les
+*fichiers* en HDS OVH **ne suffit pas** : la base doit aussi être HDS. Neon n'est pas HDS.
+→ Chaîne cohérente = **tout OVH HDS** (app Next.js + PostgreSQL managé + fichiers).
+Vercel/Neon ne resteraient possibles que pour une **bêta sans vraies données patients**.
+**Décision à confirmer avant tout dev applicatif.**
+
+### 6.7 ⚠️ À CADRER — validation « automatisée » des comptes praticiens
+Automatiser la vérification **identité + diplômes** est partiellement réalisable
+(vérif. format/SIRET, upload de justificatifs, contrôles automatiques) mais
+l'authenticité d'un diplôme de naturopathe n'est pas vérifiable via un registre officiel.
+Prévoir vraisemblablement un **fallback revue manuelle** pour les cas non concluants.
 
 ## 7. Priorisation MoSCoW (rappel)
 
