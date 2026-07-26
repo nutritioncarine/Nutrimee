@@ -65,3 +65,26 @@ export const upcomingSchema = z.object({
   nextAppointmentTopics: optionalStr,
   futureNotes: optionalStr,
 });
+
+const requiredDate = z
+  .string()
+  .trim()
+  .min(1, "La date est obligatoire.")
+  .transform((v) => new Date(v));
+
+export const measureSchema = z.object({
+  measuredAt: requiredDate,
+  weightKg: optionalFloat,
+  fatMassKg: optionalFloat,
+  leanMassKg: optionalFloat,
+  waistCm: optionalFloat,
+});
+
+export const protocolSchema = z.object({
+  supplement: z.string().trim().min(1, "Le complément est obligatoire."),
+  brand: optionalStr,
+  dosage: optionalStr,
+  startDate: optionalDate,
+  endDate: optionalDate,
+  goal: optionalStr,
+});

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireTenantId } from "@/lib/tenant";
@@ -9,15 +8,15 @@ import {
   updateUpcomingAction,
 } from "@/app/(app)/clients/actions";
 import { SectionForm, Field } from "@/components/clients/section-form";
+import { TrackingBlock, type MeasureRow } from "@/components/clients/tracking-block";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { computeBmi } from "@/lib/utils";
 import { toDateInput } from "@/lib/clients/display";
 
 export const dynamic = "force-dynamic";
 
-export default async function ClientDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ClientOverviewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const practitionerId = await requireTenantId();
 
@@ -26,29 +25,24 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
     where: { id, practitionerId },
     include: {
       healthRecord: true,
-      measures: { orderBy: { measuredAt: "desc" }, take: 1 },
+      measures: { orderBy: { measuredAt: "desc" } },
     },
   });
   if (!client) notFound();
 
-  const lastWeight = client.measures[0]?.weightKg ?? null;
-  const bmi = lastWeight && client.heightCm ? computeBmi(lastWeight, client.heightCm) : null;
+  const measures: MeasureRow[] = client.measures.map((m) => ({
+    id: m.id,
+    measuredAt: m.measuredAt.toISOString(),
+    weightKg: m.weightKg,
+    fatMassKg: m.fatMassKg,
+    leanMassKg: m.leanMassKg,
+    waistCm: m.waistCm,
+    bmi: m.bmi,
+  }));
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link href="/clients" className="text-sm text-muted-foreground hover:text-primary">
-          ← Mes clients
-        </Link>
-        <h1 className="mt-1 text-2xl font-bold">
-          {client.lastName.toUpperCase()} {client.firstName}
-        </h1>
-        <p className="text-muted-foreground">
-          {client.email}
-          {client.heightCm ? ` · ${client.heightCm} cm` : ""}
-          {bmi ? ` · IMC ${bmi}` : ""}
-        </p>
-      </div>
+      <TrackingBlock clientId={client.id} measures={measures} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* --- Informations personnelles --- */}
