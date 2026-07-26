@@ -173,8 +173,12 @@ npm run db:seed        # modèles standards + praticien démo (demo@nutrimee.app
   standards copiables), constructeur de champs (7 types), **versioning** (modif d'un
   modèle utilisé → nouvelle version, instances figées) ; onglet Formulaires du client
   (créer/remplir une instance, statuts) ; **export PDF** (pdf-lib).
-- Prochains lots : 5) documents + messagerie + emails OVH ·
-  6) annuaire + validation compte · 7) Stripe + RGPD.
+- **Lot 5 ✅** : liens magiques client (`lib/auth/magic-link`) + emails (`lib/emails`,
+  driver console→SMTP OVH) ; onglet Documents (demande + email, upload praticien via
+  `lib/storage/upload`, corbeille, download protégé) ; page publique `/d/[token]`
+  (upload client sans compte) ; onglet Messagerie (sens unique + notif email) ;
+  partage d'un formulaire au client + page publique `/f/[token]` (remplissage sans compte).
+- Prochains lots : 6) annuaire + validation compte · 7) Stripe + RGPD (+ rappel RDV J-14 cron).
 
 ### Architecture — repères
 - `src/lib/tenant.ts` : **toute** requête sur données client passe par `requireTenantId()` /

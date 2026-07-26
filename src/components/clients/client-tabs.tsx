@@ -11,6 +11,8 @@ export function ClientTabs({ clientId }: { clientId: string }) {
     { href: base, label: "Vue d'ensemble" },
     { href: `${base}/protocole`, label: "Protocole" },
     { href: `${base}/formulaires`, label: "Formulaires" },
+    { href: `${base}/documents`, label: "Documents" },
+    { href: `${base}/messagerie`, label: "Messagerie" },
   ];
 
   return (
