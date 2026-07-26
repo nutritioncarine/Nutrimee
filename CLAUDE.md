@@ -169,7 +169,11 @@ npm run db:seed        # modèles standards + praticien démo (demo@nutrimee.app
   bloc « à venir ») ; IMC affiché ; actions filtrées tenant + validation zod.
 - **Lot 3 ✅** : onglets fiche client ; bloc Suivi & évolution (mesures, graphe SVG
   3 courbes, IMC calculé auto) ; onglet Protocole (en cours + historique complet).
-- Prochains lots : 4) formulaires + PDF · 5) documents + messagerie + emails OVH ·
+- **Lot 4 ✅** : moteur de formulaires — bibliothèque `/library` (modèles perso +
+  standards copiables), constructeur de champs (7 types), **versioning** (modif d'un
+  modèle utilisé → nouvelle version, instances figées) ; onglet Formulaires du client
+  (créer/remplir une instance, statuts) ; **export PDF** (pdf-lib).
+- Prochains lots : 5) documents + messagerie + emails OVH ·
   6) annuaire + validation compte · 7) Stripe + RGPD.
 
 ### Architecture — repères

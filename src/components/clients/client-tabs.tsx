@@ -10,12 +10,13 @@ export function ClientTabs({ clientId }: { clientId: string }) {
   const tabs = [
     { href: base, label: "Vue d'ensemble" },
     { href: `${base}/protocole`, label: "Protocole" },
+    { href: `${base}/formulaires`, label: "Formulaires" },
   ];
 
   return (
     <nav className="flex gap-1 border-b border-border">
       {tabs.map((t) => {
-        const active = pathname === t.href;
+        const active = t.href === base ? pathname === base : pathname.startsWith(t.href);
         return (
           <Link
             key={t.href}
