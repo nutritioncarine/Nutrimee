@@ -178,7 +178,12 @@ npm run db:seed        # modèles standards + praticien démo (demo@nutrimee.app
   `lib/storage/upload`, corbeille, download protégé) ; page publique `/d/[token]`
   (upload client sans compte) ; onglet Messagerie (sens unique + notif email) ;
   partage d'un formulaire au client + page publique `/f/[token]` (remplissage sans compte).
-- Prochains lots : 6) annuaire + validation compte · 7) Stripe + RGPD (+ rappel RDV J-14 cron).
+- **Lot 6 ✅** : annuaire public (`/` recherche par ville/CP, praticiens validés + opt-in) +
+  profil public `/praticien/[id]` ; paramètres praticien (`/settings/profile` avec toggle annuaire,
+  `/settings/verification`) ; validation de compte (upload justificatifs + SIRET, contrôle auto →
+  AUTO_APPROVED / MANUAL_REVIEW) ; back-office admin `/admin/verifications` (allowlist `ADMIN_EMAILS`).
+- Prochains lots : 7) Stripe (essai 3 clients, volume) + RGPD (consentement, export, purge, logs)
+  + rappel RDV J-14 (cron).
 
 ### Architecture — repères
 - `src/lib/tenant.ts` : **toute** requête sur données client passe par `requireTenantId()` /

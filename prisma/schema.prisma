@@ -91,6 +91,7 @@ model Practitioner {
   postalCode    String?
   country       String? // non figé, laissé ouvert
   phone         String?
+  siret         String? // n° d'enregistrement pro (contrôle auto de cohérence)
   listedInDirectory Boolean @default(false) // "apparaître dans l'annuaire OUI/NON"
 
   // 2FA (TOTP)

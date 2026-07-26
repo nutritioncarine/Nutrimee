@@ -23,6 +23,9 @@ const schema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
   MAIL_FROM: z.string().default("Nutrimee <no-reply@example.com>"),
+
+  // Emails autorisés à accéder au back-office admin (séparés par des virgules).
+  ADMIN_EMAILS: z.string().optional().default(""),
 });
 
 export type ServerEnv = z.infer<typeof schema>;

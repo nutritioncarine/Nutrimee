@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requirePractitioner } from "@/lib/auth/current-user";
+import { isAdminEmail } from "@/lib/auth/admin";
 import { logoutAction } from "@/app/(auth)/actions";
 import { Button } from "@/components/ui/button";
 
@@ -9,17 +10,21 @@ const NAV = [
   { href: "/dashboard", label: "Tableau de bord" },
   { href: "/clients", label: "Mes clients" },
   { href: "/library", label: "Documents & ressources" },
+  { href: "/settings/profile", label: "Mon profil public" },
 ];
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const practitioner = await requirePractitioner();
+  const nav = isAdminEmail(practitioner.email)
+    ? [...NAV, { href: "/admin/verifications", label: "Admin — validations" }]
+    : NAV;
 
   return (
     <div className="flex min-h-screen">
       <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-card p-4 md:flex">
         <span className="mb-6 px-2 text-xl font-bold text-primary">Nutrimee</span>
         <nav className="flex flex-col gap-1">
-          {NAV.map((item) => (
+          {nav.map((item) => (
             <Link
               key={item.href}
               href={item.href}
