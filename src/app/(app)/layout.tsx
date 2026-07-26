@@ -11,6 +11,7 @@ const NAV = [
   { href: "/clients", label: "Mes clients" },
   { href: "/library", label: "Documents & ressources" },
   { href: "/settings/profile", label: "Mon profil public" },
+  { href: "/settings/billing", label: "Abonnement" },
 ];
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {

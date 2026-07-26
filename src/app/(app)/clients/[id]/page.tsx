@@ -9,6 +9,7 @@ import {
 } from "@/app/(app)/clients/actions";
 import { SectionForm, Field } from "@/components/clients/section-form";
 import { TrackingBlock, type MeasureRow } from "@/components/clients/tracking-block";
+import { GdprZone } from "@/components/clients/gdpr-zone";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -162,6 +163,8 @@ export default async function ClientOverviewPage({ params }: { params: Promise<{
           </SectionForm>
         </div>
       </div>
+
+      <GdprZone clientId={client.id} consentGiven={!!client.consentGivenAt} />
     </div>
   );
 }

@@ -4,7 +4,9 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import { requirePractitioner } from "@/lib/auth/current-user";
 import { requireTenantId, getTenantClientOrThrow } from "@/lib/tenant";
+import { canAddClient, FREE_TRIAL_CLIENT_LIMIT } from "@/lib/billing";
 import {
   createClientSchema,
   personalInfoSchema,
@@ -24,7 +26,7 @@ function firstError(err: z.ZodError): string {
 
 // --- Création ---------------------------------------------------------------
 export async function createClientAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const practitionerId = await requireTenantId();
+  const practitioner = await requirePractitioner();
   const parsed = createClientSchema.safeParse({
     firstName: formData.get("firstName"),
     lastName: formData.get("lastName"),
@@ -32,8 +34,19 @@ export async function createClientAction(_prev: ActionState, formData: FormData)
   });
   if (!parsed.success) return { error: firstError(parsed.error) };
 
+  // Garde abonnement : essai gratuit limité à 3 clients ; lecture seule = bloqué.
+  const count = await prisma.client.count({ where: { practitionerId: practitioner.id } });
+  if (!canAddClient(practitioner.subscriptionStatus, count)) {
+    return {
+      error:
+        practitioner.subscriptionStatus === "TRIALING"
+          ? `Limite de l'essai gratuit atteinte (${FREE_TRIAL_CLIENT_LIMIT} clients). Abonnez-vous pour en ajouter davantage.`
+          : "Votre abonnement ne permet pas d'ajouter de client (compte en lecture seule).",
+    };
+  }
+
   const client = await prisma.client.create({
-    data: { ...parsed.data, practitionerId },
+    data: { ...parsed.data, practitionerId: practitioner.id },
   });
   revalidatePath("/clients");
   redirect(`/clients/${client.id}`);
@@ -90,7 +103,11 @@ export async function updateUpcomingAction(_prev: ActionState, formData: FormDat
   const parsed = upcomingSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: firstError(parsed.error) };
 
-  await prisma.client.update({ where: { id: clientId }, data: parsed.data });
+  // Modifier le prochain RDV réarme le rappel J-14.
+  await prisma.client.update({
+    where: { id: clientId },
+    data: { ...parsed.data, reminderSentAt: null },
+  });
   revalidatePath(`/clients/${clientId}`);
   return { ok: true };
 }

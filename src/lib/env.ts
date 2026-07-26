@@ -26,6 +26,15 @@ const schema = z.object({
 
   // Emails autorisés à accéder au back-office admin (séparés par des virgules).
   ADMIN_EMAILS: z.string().optional().default(""),
+
+  // Stripe (abonnement)
+  STRIPE_SECRET_KEY: z.string().optional().default(""),
+  STRIPE_WEBHOOK_SECRET: z.string().optional().default(""),
+  STRIPE_PRICE_ID: z.string().optional().default(""),
+  STRIPE_PUBLISHABLE_KEY: z.string().optional().default(""),
+
+  // Secret d'authentification des tâches cron (rappel RDV J-14)
+  CRON_SECRET: z.string().optional().default(""),
 });
 
 export type ServerEnv = z.infer<typeof schema>;

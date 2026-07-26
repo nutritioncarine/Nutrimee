@@ -182,8 +182,15 @@ npm run db:seed        # modèles standards + praticien démo (demo@nutrimee.app
   profil public `/praticien/[id]` ; paramètres praticien (`/settings/profile` avec toggle annuaire,
   `/settings/verification`) ; validation de compte (upload justificatifs + SIRET, contrôle auto →
   AUTO_APPROVED / MANUAL_REVIEW) ; back-office admin `/admin/verifications` (allowlist `ADMIN_EMAILS`).
-- Prochains lots : 7) Stripe (essai 3 clients, volume) + RGPD (consentement, export, purge, logs)
-  + rappel RDV J-14 (cron).
+- **Lot 7 ✅ (V1 complète)** : Stripe (abonnement, **essai gratuit ≤ 3 clients** appliqué à la
+  création, page `/settings/billing`, webhook `/api/stripe/webhook` → statut + lecture seule 6 mois) ;
+  **RGPD** : consentement client, **export JSON** (`/clients/[id]/export`), **purge/droit à l'oubli**
+  (suppression fiche + fichiers), **journal d'accès** (`lib/audit`, table `AuditLog`) ;
+  **rappel RDV J‑14** (`/api/cron/appointment-reminders`, Vercel Cron quotidien, praticien en Cci).
+
+> **V1 fonctionnellement complète.** Reste avant prod réelle : migration OVH HDS (§6.1),
+> branchement des drivers prod (SMTP OVH, stockage S3 OVH), clés Stripe + prix, migrations
+> Prisma sur la base cible, jeu de tests d'acceptation (§8 du cahier des charges).
 
 ### Architecture — repères
 - `src/lib/tenant.ts` : **toute** requête sur données client passe par `requireTenantId()` /
