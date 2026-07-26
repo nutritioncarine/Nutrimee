@@ -164,8 +164,13 @@ npm run db:seed        # modèles standards + praticien démo (demo@nutrimee.app
   (`lib/storage`, `lib/mailer`, `lib/db`, `lib/env`) ; garde-fou tenant (`lib/tenant`) ;
   **auth praticien** (mot de passe + 2FA TOTP + sessions 8 h + « appareil de confiance » 30 j) ;
   pages login/register/2FA + dashboard protégé ; seed (modèles standards + démo).
-- Prochains lots : 2) clients (liste/fiche/santé) · 3) suivi & protocole · 4) formulaires + PDF ·
-  5) documents + messagerie + emails OVH · 6) annuaire + validation compte · 7) Stripe + RGPD.
+- **Lot 2 ✅** : liste clients (recherche + filtre statut, pop-up création) ;
+  fiche client « Vue d'ensemble » (infos perso, santé/anamnèse, objectifs & nutrition,
+  bloc « à venir ») ; IMC affiché ; actions filtrées tenant + validation zod.
+- **Lot 3 ✅** : onglets fiche client ; bloc Suivi & évolution (mesures, graphe SVG
+  3 courbes, IMC calculé auto) ; onglet Protocole (en cours + historique complet).
+- Prochains lots : 4) formulaires + PDF · 5) documents + messagerie + emails OVH ·
+  6) annuaire + validation compte · 7) Stripe + RGPD.
 
 ### Architecture — repères
 - `src/lib/tenant.ts` : **toute** requête sur données client passe par `requireTenantId()` /
