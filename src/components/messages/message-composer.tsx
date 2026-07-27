@@ -1,30 +1,40 @@
 "use client";
 
-import { useActionState, useRef, useEffect } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { sendMessageAction, type ActionState } from "@/app/(app)/clients/[id]/message-actions";
+import { RESOURCE_TYPE_LABEL } from "@/lib/resources/display";
+import type { ResourceType } from "@prisma/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { RichTextEditor } from "@/components/messages/rich-text-editor";
 import { FormError } from "@/components/auth/form-error";
 
-export interface AttachOption {
+export interface ResourceOption {
   id: string;
   title: string;
+  type: ResourceType;
 }
 
 export function MessageComposer({
   clientId,
-  documents,
+  resources,
 }: {
   clientId: string;
-  documents: AttachOption[];
+  resources: ResourceOption[];
 }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(sendMessageAction, {});
+  const [attach, setAttach] = useState<"none" | "pc" | "library">("none");
+  const [editorKey, setEditorKey] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
 
+  // Après un envoi réussi : vide le formulaire et remonte l'éditeur.
   useEffect(() => {
-    if (state.ok) formRef.current?.reset();
+    if (state.ok) {
+      formRef.current?.reset();
+      setAttach("none");
+      setEditorKey((k) => k + 1);
+    }
   }, [state.ok]);
 
   return (
@@ -33,7 +43,7 @@ export function MessageComposer({
       <FormError message={state.error} />
       {state.ok ? <p className="text-sm font-medium text-primary">Message envoyé ✓</p> : null}
 
-      <Textarea name="body" placeholder="Votre message au client…" required rows={4} />
+      <RichTextEditor key={editorKey} name="body" />
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-1 text-xs font-medium">
@@ -41,15 +51,35 @@ export function MessageComposer({
           <Input name="cc" type="email" placeholder="email@exemple.com" />
         </label>
         <label className="space-y-1 text-xs font-medium">
-          Pièce jointe (un document du client) — facultatif
-          <Select name="documentId" defaultValue="">
-            <option value="">Aucune</option>
-            {documents.map((d) => (
-              <option key={d.id} value={d.id}>{d.title}</option>
-            ))}
+          Pièce jointe — facultatif
+          <Select value={attach} onChange={(e) => setAttach(e.target.value as typeof attach)}>
+            <option value="none">Aucune</option>
+            <option value="pc">Depuis mon ordinateur</option>
+            <option value="library">Depuis ma bibliothèque</option>
           </Select>
         </label>
       </div>
+
+      {attach === "pc" ? (
+        <label className="space-y-1 text-xs font-medium">
+          Fichier (PDF, image ou Word — 10 Mo max)
+          <Input name="file" type="file" />
+        </label>
+      ) : null}
+
+      {attach === "library" ? (
+        <label className="space-y-1 text-xs font-medium">
+          Ressource de la bibliothèque
+          <Select name="resourceId" defaultValue="">
+            <option value="">— Choisir —</option>
+            {resources.map((r) => (
+              <option key={r.id} value={r.id}>
+                {RESOURCE_TYPE_LABEL[r.type]} · {r.title}
+              </option>
+            ))}
+          </Select>
+        </label>
+      ) : null}
 
       <div className="flex items-center justify-between">
         <p className="text-xs text-muted-foreground">

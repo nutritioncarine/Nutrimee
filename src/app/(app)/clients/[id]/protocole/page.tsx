@@ -22,6 +22,7 @@ function ProtocolRow({ line, ongoing }: { line: ProtocolLine; ongoing: boolean }
           {formatDate(line.startDate)} → {line.endDate ? formatDate(line.endDate) : "en cours"}
         </p>
         {line.goal ? <p className="mt-0.5 text-sm italic text-muted-foreground">Objectif : {line.goal}</p> : null}
+        {line.notes ? <p className="mt-0.5 whitespace-pre-wrap text-sm text-muted-foreground">📝 {line.notes}</p> : null}
       </div>
       <div className="flex shrink-0 gap-3 text-xs">
         {ongoing ? (

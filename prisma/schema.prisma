@@ -73,6 +73,13 @@ enum MagicLinkPurpose {
   CLIENT_PORTAL
 }
 
+enum ResourceType {
+  RECIPE // recette
+  INFORMATION
+  ADVICE // conseils
+  OTHER
+}
+
 // ---------------------------------------------------------------------------
 // Praticien (tenant racine) + auth
 // ---------------------------------------------------------------------------
@@ -117,6 +124,7 @@ model Practitioner {
   trustedDevices TrustedDevice[]
   verificationDocuments PractitionerVerificationDoc[]
   auditLogs      AuditLog[]
+  resources      Resource[]
 
   @@index([listedInDirectory])
 }
@@ -250,6 +258,7 @@ model ProtocolLine {
   startDate  DateTime?
   endDate    DateTime? // null = en cours
   goal       String? // pourquoi prescrit (ex. "soutien immunitaire")
+  notes      String? // note libre : justification détaillée + effets attendus
   createdAt  DateTime  @default(now())
 
   client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
@@ -332,15 +341,36 @@ model Message {
   id             String   @id @default(cuid())
   clientId       String
   practitionerId String
-  body           String
-  documentId     String? // pièce jointe éventuelle
+  body           String // HTML (éditeur enrichi), assaini à l'affichage
+  documentId     String? // pièce jointe : document du client (ex. upload depuis le PC)
+  resourceId     String? // pièce jointe : ressource de la bibliothèque
   sentAt         DateTime @default(now())
 
   client       Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
   practitioner Practitioner @relation(fields: [practitionerId], references: [id], onDelete: Cascade)
   document     Document?    @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  resource     Resource?    @relation(fields: [resourceId], references: [id], onDelete: SetNull)
 
   @@index([clientId, sentAt])
+}
+
+// Bibliothèque de fiches / ressources du praticien (recettes, informations,
+// conseils…), à joindre aux messages. Fichier stocké via l'adaptateur Storage.
+model Resource {
+  id             String       @id @default(cuid())
+  practitionerId String
+  type           ResourceType @default(OTHER)
+  title          String
+  storageKey     String
+  fileName       String
+  mimeType       String?
+  sizeBytes      Int?
+  createdAt      DateTime     @default(now())
+
+  practitioner Practitioner @relation(fields: [practitionerId], references: [id], onDelete: Cascade)
+  messages     Message[]
+
+  @@index([practitionerId, type])
 }
 
 // Lien magique (accès client sans compte) : usage unique, expiration courte.

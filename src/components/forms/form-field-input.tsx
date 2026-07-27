@@ -28,17 +28,33 @@ export function FormFieldInput({ field, value }: { field: FormField; value: unkn
         <Input id={name} name={name} type="date" defaultValue={str} required={field.required} />
       ) : null}
 
-      {field.type === "SCALE" ? (
-        <Input
-          id={name}
-          name={name}
-          type="number"
-          min={field.min ?? 0}
-          max={field.max ?? 10}
-          defaultValue={str}
-          required={field.required}
-        />
-      ) : null}
+      {field.type === "SCALE"
+        ? (() => {
+            const min = field.min ?? 0;
+            const max = field.max ?? 10;
+            const steps = Array.from({ length: Math.max(0, max - min) + 1 }, (_, k) => min + k);
+            return (
+              <div className="flex flex-wrap gap-1.5">
+                {steps.map((n) => (
+                  <label
+                    key={n}
+                    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-input text-sm has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-primary-foreground"
+                  >
+                    <input
+                      type="radio"
+                      name={name}
+                      value={n}
+                      defaultChecked={str === String(n)}
+                      required={field.required}
+                      className="sr-only"
+                    />
+                    {n}
+                  </label>
+                ))}
+              </div>
+            );
+          })()
+        : null}
 
       {field.type === "CHECKBOX" ? (
         <label className="flex items-center gap-2 text-sm">
@@ -47,9 +63,9 @@ export function FormFieldInput({ field, value }: { field: FormField; value: unkn
             name={name}
             type="checkbox"
             defaultChecked={value === true}
-            className="h-4 w-4 rounded border-input"
+            className="h-5 w-5 rounded border border-input accent-primary"
           />
-          Oui
+          <span>Oui</span>
         </label>
       ) : null}
 

@@ -87,4 +87,5 @@ export const protocolSchema = z.object({
   startDate: optionalDate,
   endDate: optionalDate,
   goal: optionalStr,
+  notes: optionalStr,
 });

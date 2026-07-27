@@ -6,16 +6,20 @@ import {
   duplicateTemplateAction,
   deleteTemplateAction,
 } from "@/app/(app)/library/actions";
+import { deleteResourceAction } from "@/app/(app)/library/resource-actions";
+import { AddResourceDialog } from "@/components/library/add-resource-dialog";
+import { RESOURCE_TYPE_LABEL } from "@/lib/resources/display";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { parseFields } from "@/lib/forms/schema";
+import { formatDate } from "@/lib/clients/display";
 
 export const dynamic = "force-dynamic";
 
 export default async function LibraryPage() {
   const practitionerId = await requireTenantId();
 
-  const [personal, standard] = await Promise.all([
+  const [personal, standard, resources] = await Promise.all([
     prisma.formTemplate.findMany({
       where: { practitionerId, isLatest: true },
       orderBy: { updatedAt: "desc" },
@@ -24,6 +28,7 @@ export default async function LibraryPage() {
       where: { practitionerId: null, status: "STANDARD", isLatest: true },
       orderBy: { title: "asc" },
     }),
+    prisma.resource.findMany({ where: { practitionerId }, orderBy: { createdAt: "desc" } }),
   ]);
 
   return (
@@ -104,6 +109,51 @@ export default async function LibraryPage() {
             </Card>
           ))}
         </div>
+      </section>
+
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+            Fiches & ressources
+          </h2>
+          <AddResourceDialog />
+        </div>
+        {resources.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Aucune ressource. Ajoutez des fiches (recettes, informations, conseils…) à joindre à vos messages.
+          </p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {resources.map((r) => (
+              <Card key={r.id}>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base">{r.title}</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  <p className="text-xs text-muted-foreground">
+                    {RESOURCE_TYPE_LABEL[r.type]} · {formatDate(r.createdAt)}
+                  </p>
+                  <div className="flex flex-wrap gap-3 text-sm">
+                    <a
+                      href={`/library/resources/${r.id}/file`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-medium text-primary hover:underline"
+                    >
+                      Ouvrir
+                    </a>
+                    <form action={deleteResourceAction}>
+                      <input type="hidden" name="resourceId" value={r.id} />
+                      <button type="submit" className="text-muted-foreground hover:text-destructive">
+                        Supprimer
+                      </button>
+                    </form>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

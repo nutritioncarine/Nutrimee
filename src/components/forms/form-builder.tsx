@@ -10,6 +10,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { FormError } from "@/components/auth/form-error";
+import { FormFieldInput } from "@/components/forms/form-field-input";
 
 interface Props {
   templateId: string;
@@ -153,6 +154,23 @@ export function FormBuilder({ templateId, title, description, initialFields }: P
                 />
                 Champ obligatoire
               </label>
+
+              {/* Aperçu du champ tel qu'il apparaîtra (désactivé, non soumis). */}
+              <div className="rounded-md border border-dashed border-border bg-muted/30 p-3">
+                <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                  Aperçu
+                </p>
+                <fieldset disabled className="pointer-events-none">
+                  <FormFieldInput
+                    field={{
+                      ...field,
+                      label: field.label || "(sans libellé)",
+                      options: field.options?.map((o) => o.trim()).filter(Boolean),
+                    }}
+                    value={undefined}
+                  />
+                </fieldset>
+              </div>
             </CardContent>
           </Card>
         ))}

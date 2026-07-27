@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { addProtocolLineAction, type ActionState } from "@/app/(app)/clients/[id]/tracking-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormError } from "@/components/auth/form-error";
 
@@ -46,6 +47,10 @@ export function ProtocolAddForm({ clientId }: { clientId: string }) {
               <Input name="endDate" type="date" />
             </label>
           </div>
+          <label className="space-y-1 text-xs font-medium">
+            Note (pourquoi prescrit, effets attendus…)
+            <Textarea name="notes" rows={3} placeholder="Ex. Prescrit pour soutenir le sommeil ; effets attendus : endormissement plus rapide sous 2–3 semaines." />
+          </label>
           <div className="flex justify-end">
             <Button type="submit" size="sm" disabled={pending}>
               {pending ? "Ajout…" : "Ajouter"}
