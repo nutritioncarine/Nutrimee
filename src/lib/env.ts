@@ -10,7 +10,7 @@ const schema = z.object({
   AUTH_SECRET: z.string().min(16, "AUTH_SECRET doit faire au moins 16 caractères"),
   APP_URL: z.string().url().default("http://localhost:3000"),
 
-  STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
+  STORAGE_DRIVER: z.enum(["local", "s3", "blob"]).default("local"),
   S3_ENDPOINT: z.string().optional(),
   S3_REGION: z.string().optional(),
   S3_BUCKET: z.string().optional(),

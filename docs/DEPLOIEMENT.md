@@ -52,7 +52,7 @@ et *Preview*) :
 | `DIRECT_URL` | l'URL **directe** de Neon (sans `-pooler`) |
 | `AUTH_SECRET` | une longue chaîne aléatoire (voir ci-dessous) |
 | `APP_URL` | l'URL Vercel du projet, ex. `https://nutrimee.vercel.app` |
-| `STORAGE_DRIVER` | `local` (voir limite plus bas) |
+| `STORAGE_DRIVER` | `local` par défaut ; mettre **`blob`** pour activer les uploads (voir §6) |
 | `MAILER_DRIVER` | `console` (voir limite plus bas) |
 | `ADMIN_EMAILS` *(optionnel)* | ton email praticien pour accéder au back-office admin |
 
@@ -98,10 +98,14 @@ DATABASE_URL="<url_directe_neon>" DIRECT_URL="<url_directe_neon>" npm run db:see
 ## 6. Limites connues de cet environnement de test (important)
 
 - **Uploads de fichiers** (documents, justificatifs) : le driver `local` écrit sur le
-  disque, or le système de fichiers de Vercel est **éphémère/lecture seule** → les
-  uploads ne fonctionneront pas de façon fiable sur Vercel. Tout le reste marche.
-  👉 Pour tester les uploads, il faut brancher un stockage (Vercel Blob ou S3). Je peux
-  ajouter un **driver Vercel Blob** en quelques minutes si tu veux (dis-le-moi).
+  disque, or le système de fichiers de Vercel est **éphémère/lecture seule**.
+  👉 **Solution incluse : driver Vercel Blob.** Pour activer les uploads sur Vercel :
+  1. Dans Vercel : **Storage → Create → Blob**, connecte-le au projet
+     (ça crée automatiquement la variable **`BLOB_READ_WRITE_TOKEN`**).
+  2. Mets la variable d'env **`STORAGE_DRIVER=blob`**, puis redéploie.
+  Les uploads/téléchargements de documents fonctionnent alors.
+  ⚠️ Le Blob est en accès « public » (URL non devinable) : OK pour des **données
+  fictives de test**, pas pour de vraies données de santé (réservées à OVH HDS).
 - **Emails** : driver `console` → les emails (liens magiques, demandes de doc, rappels)
   ne sont **pas envoyés** ; ils sont **écrits dans les logs** Vercel
   (Project → Deployments → Runtime Logs). Le lien magique est donc lisible dans les logs.
