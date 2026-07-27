@@ -52,7 +52,6 @@ patients) : Vercel/Neon ne sont pas certifiés pour les données de santé.
    | Key (nom) | Value (valeur à coller) |
    |---|---|
    | `DATABASE_URL` | **l'adresse Neon** (copiée à l'étape 1) |
-   | `DIRECT_URL` | **la même adresse Neon** (oui, colle-la une 2ᵉ fois) |
    | `AUTH_SECRET` | le secret que je t'ai donné dans le chat |
    | `STORAGE_DRIVER` | `local` |
    | `MAILER_DRIVER` | `console` |

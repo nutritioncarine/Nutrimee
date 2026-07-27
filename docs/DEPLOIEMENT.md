@@ -13,20 +13,14 @@ Le dépôt est prêt : les tables sont créées automatiquement au déploiement
 
 1. Va sur **https://neon.tech** → **Sign up** (avec GitHub, c'est plus rapide).
 2. **Create project** → nom `nutrimee`, région **Europe (Frankfurt)** de préférence.
-3. Une fois créé, ouvre **Connect** / **Connection Details**. Neon te donne deux chaînes :
-   - une **Pooled connection** (l'hôte contient `-pooler`) → ce sera `DATABASE_URL` ;
-   - une **Direct connection** (sans `-pooler`) → ce sera `DIRECT_URL`.
-   Coche « Show password » pour avoir l'URL complète (avec `?sslmode=require`).
-4. Garde ces deux URLs sous la main pour l'étape 3.
+3. Une fois créé, ouvre **Connect** / **Connection Details**. **Décoche « Connection
+   pooling »** (on veut l'URL **directe**, sans `-pooler` dans l'hôte) et coche
+   « Show password » pour avoir l'URL complète (avec `?sslmode=require`).
+4. Copie cette URL : ce sera `DATABASE_URL` à l'étape 3.
 
-> Si tu ne vois qu'une seule URL, clique sur le sélecteur **Pooled / Direct** ou
-> **Connection pooling** pour obtenir les deux variantes. En dépannage, tu peux mettre
-> la **même** URL directe dans `DATABASE_URL` et `DIRECT_URL` (moins optimal mais ça marche).
->
-> **Astuce Prisma + Neon pooler :** les deux URLs contiennent déjà `?sslmode=require`.
-> Si le runtime renvoie une erreur du type *prepared statement already exists*, ajoute
-> `&pgbouncer=true` à la fin de `DATABASE_URL` (l'URL pooled uniquement). `DIRECT_URL`
-> reste sans ce paramètre.
+> **Une seule URL suffit.** Utilise l'URL **directe** (sans `-pooler`). Si tu prends l'URL
+> *pooled* et que le runtime renvoie *prepared statement already exists*, repasse sur
+> l'URL directe (ou ajoute `&pgbouncer=true` à la fin de l'URL pooled).
 
 ---
 
@@ -48,8 +42,7 @@ et *Preview*) :
 
 | Nom | Valeur |
 |---|---|
-| `DATABASE_URL` | l'URL **pooled** de Neon (hôte avec `-pooler`) |
-| `DIRECT_URL` | l'URL **directe** de Neon (sans `-pooler`) |
+| `DATABASE_URL` | l'URL **directe** de Neon (hôte **sans** `-pooler`) |
 | `AUTH_SECRET` | une longue chaîne aléatoire (voir ci-dessous) |
 | `APP_URL` | l'URL Vercel du projet, ex. `https://nutrimee.vercel.app` |
 | `STORAGE_DRIVER` | `local` par défaut ; mettre **`blob`** pour activer les uploads (voir §6) |
@@ -89,7 +82,7 @@ Depuis ton ordinateur (Node 18+), une seule fois :
 git clone https://github.com/nutritioncarine/Nutrimee
 cd Nutrimee && npm install
 # Colle l'URL DIRECTE de Neon :
-DATABASE_URL="<url_directe_neon>" DIRECT_URL="<url_directe_neon>" npm run db:seed
+DATABASE_URL="<url_directe_neon>" npm run db:seed
 ```
 > Le compte démo a la 2FA désactivée : à la première connexion, l'app te fera l'activer.
 

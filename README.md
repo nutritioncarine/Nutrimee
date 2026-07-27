@@ -54,7 +54,7 @@ npm install
 
 # 3. Configurer l'environnement
 cp .env.example .env
-#   → éditer .env : renseigner DATABASE_URL, DIRECT_URL et AUTH_SECRET (voir ci-dessous)
+#   → éditer .env : renseigner DATABASE_URL et AUTH_SECRET (voir ci-dessous)
 
 # 4. Créer les tables (migrations Prisma)
 npm run prisma:migrate        # en dev : applique/crée la migration initiale
@@ -86,8 +86,7 @@ Toutes les variables sont documentées dans **`.env.example`**. Les essentielles
 
 | Variable | Rôle | Obligatoire |
 |---|---|---|
-| `DATABASE_URL` | PostgreSQL (runtime ; URL *pooled* sur Neon) | ✅ |
-| `DIRECT_URL` | PostgreSQL (migrations ; URL *directe* sur Neon) | ✅ |
+| `DATABASE_URL` | PostgreSQL (sur Neon : l'URL *directe*, sans `-pooler`) | ✅ |
 | `AUTH_SECRET` | Signature des sessions/JWT (≥ 16 car., idéalement 48) | ✅ |
 | `APP_URL` | URL publique (liens magiques, emails) | ✅ |
 | `STORAGE_DRIVER` | `local` (dev) · `blob` (Vercel) · `s3` (OVH HDS) | ✅ (défaut `local`) |
@@ -136,7 +135,7 @@ mesures, protocole et anamnèse.
 Guide complet et pas à pas : **[`docs/DEPLOIEMENT.md`](docs/DEPLOIEMENT.md)**.
 
 En résumé :
-1. Créer une base **Neon** → récupérer `DATABASE_URL` (pooled) + `DIRECT_URL` (direct).
+1. Créer une base **Neon** → récupérer l'URL de connexion (**directe**, sans `-pooler`).
 2. Importer le dépôt sur **Vercel**, renseigner les variables d'env.
 3. **Deploy** : le script `vercel-build` lance `prisma migrate deploy` → les tables sont
    créées automatiquement.
@@ -184,8 +183,8 @@ jamais accéder aux données d'un autre — critère de recette bloquant.
 
 - **`prisma migrate` échoue / base injoignable** : vérifier `DATABASE_URL` et que la base
   tourne. En local Docker, l'URL est `postgresql://postgres:postgres@localhost:5432/nutrimee`.
-- **Erreur *prepared statement already exists* (Neon)** : ajouter `&pgbouncer=true` à la fin
-  de `DATABASE_URL` (URL *pooled* uniquement) ; laisser `DIRECT_URL` sans ce paramètre.
+- **Erreur *prepared statement already exists* (Neon)** : tu utilises l'URL *pooled*
+  (`-pooler`) → prends plutôt l'URL **directe** (sans `-pooler`) pour `DATABASE_URL`.
 - **Uploads qui échouent sur Vercel** : le driver `local` ne marche pas (FS éphémère) →
   passer à `STORAGE_DRIVER=blob` + Blob Store (voir `docs/DEPLOIEMENT.md`).
 - **Pas d'email reçu** : en dev/test `MAILER_DRIVER=console` → les emails (liens magiques,

@@ -7,10 +7,10 @@ generator client {
 }
 
 datasource db {
-  provider  = "postgresql"
-  // Runtime : connexion "pooled" Neon (PgBouncer). Migrations : connexion directe.
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider = "postgresql"
+  // Une seule URL suffit (Neon en dev/test → PostgreSQL managé OVH en prod).
+  // Pour la prod, on pourra ajouter `directUrl` (migrations) si on active le pooler.
+  url      = env("DATABASE_URL")
 }
 
 // ---------------------------------------------------------------------------
