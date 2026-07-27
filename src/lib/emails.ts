@@ -77,14 +77,18 @@ export async function sendNewMessage(opts: {
   to: string;
   clientName: string;
   practitionerName: string;
+  body?: string;
+  cc?: string;
 }): Promise<void> {
   await mailer().send({
     to: opts.to,
+    cc: opts.cc,
     subject: "Nouveau message de votre praticien",
     html: layout(
       "Vous avez un nouveau message",
       `<p>Bonjour ${opts.clientName},</p>
-       <p>${opts.practitionerName} vous a envoyé un message. Il vous a été transmis par votre praticien.</p>`,
+       <p>${opts.practitionerName} vous a envoyé un message :</p>
+       ${opts.body ? `<blockquote style="border-left:3px solid #0f9d6b;padding-left:12px;color:#333">${opts.body}</blockquote>` : ""}`,
     ),
   });
 }

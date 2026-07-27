@@ -2,9 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireTenantId } from "@/lib/tenant";
-import { saveInstanceAction, shareInstanceAction } from "@/app/(app)/clients/[id]/form-actions";
+import { shareInstanceAction } from "@/app/(app)/clients/[id]/form-actions";
 import { parseFields } from "@/lib/forms/schema";
-import { FormFieldInput } from "@/components/forms/form-field-input";
+import { FillForm } from "@/components/forms/fill-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -59,23 +59,7 @@ export default async function FillFormPage({
 
       <Card>
         <CardContent className="pt-6">
-          <form action={saveInstanceAction} className="space-y-5">
-            <input type="hidden" name="clientId" value={id} />
-            <input type="hidden" name="instanceId" value={instance.id} />
-
-            {fields.map((f) => (
-              <FormFieldInput key={f.id} field={f} value={answers[f.id]} />
-            ))}
-
-            <div className="flex justify-end gap-2 border-t border-border pt-4">
-              <Button type="submit" name="complete" value="0" variant="outline">
-                Enregistrer le brouillon
-              </Button>
-              <Button type="submit" name="complete" value="1">
-                Enregistrer &amp; marquer rempli
-              </Button>
-            </div>
-          </form>
+          <FillForm clientId={id} instanceId={instance.id} fields={fields} answers={answers} />
         </CardContent>
       </Card>
     </div>

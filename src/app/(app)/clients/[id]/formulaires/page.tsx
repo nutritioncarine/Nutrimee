@@ -76,9 +76,11 @@ export default async function FormulairesPage({ params }: { params: Promise<{ id
                 <div>
                   <Link
                     href={`/clients/${client.id}/formulaires/${inst.id}`}
+                    target="_blank"
+                    rel="noreferrer"
                     className="font-medium hover:text-primary hover:underline"
                   >
-                    {inst.template.title}
+                    {inst.template.title} ↗
                   </Link>
                   <p className="text-xs text-muted-foreground">Créé le {formatDate(inst.createdAt)}</p>
                 </div>

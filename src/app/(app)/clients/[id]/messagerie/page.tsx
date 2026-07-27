@@ -18,6 +18,7 @@ export default async function MessageriePage({ params }: { params: Promise<{ id:
     where: { id, practitionerId },
     select: {
       id: true,
+      documents: { select: { id: true, title: true }, orderBy: { requestedAt: "desc" } },
       messages: { orderBy: { sentAt: "desc" }, include: { document: { select: { title: true } } } },
     },
   });
@@ -29,7 +30,7 @@ export default async function MessageriePage({ params }: { params: Promise<{ id:
 
       <Card>
         <CardContent className="pt-6">
-          <MessageComposer clientId={client.id} />
+          <MessageComposer clientId={client.id} documents={client.documents} />
         </CardContent>
       </Card>
 

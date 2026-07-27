@@ -11,6 +11,7 @@ export interface MailMessage {
   subject: string;
   html: string;
   text?: string;
+  cc?: string; // copie visible
   bcc?: string; // ex. praticien en Cci sur le rappel RDV
 }
 
@@ -22,7 +23,7 @@ class ConsoleMailer implements Mailer {
   async send(message: MailMessage): Promise<void> {
     // eslint-disable-next-line no-console
     console.info(
-      `[mailer:console] → ${message.to}${message.bcc ? ` (bcc ${message.bcc})` : ""}\n` +
+      `[mailer:console] → ${message.to}${message.cc ? ` (cc ${message.cc})` : ""}${message.bcc ? ` (bcc ${message.bcc})` : ""}\n` +
         `  Objet : ${message.subject}\n` +
         `  ${message.text ?? message.html.replace(/<[^>]+>/g, " ").trim().slice(0, 200)}`,
     );

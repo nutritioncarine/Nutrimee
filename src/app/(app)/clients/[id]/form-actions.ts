@@ -28,8 +28,17 @@ export async function createInstanceAction(formData: FormData): Promise<void> {
   redirect(`/clients/${clientId}/formulaires/${instance.id}`);
 }
 
+export interface FormActionState {
+  error?: string;
+  ok?: boolean;
+  completed?: boolean;
+}
+
 // --- Enregistrer les réponses ----------------------------------------------
-export async function saveInstanceAction(formData: FormData): Promise<void> {
+export async function saveInstanceAction(
+  _prev: FormActionState,
+  formData: FormData,
+): Promise<FormActionState> {
   const practitionerId = await requireTenantId();
   const clientId = String(formData.get("clientId") ?? "");
   const instanceId = String(formData.get("instanceId") ?? "");
@@ -39,7 +48,7 @@ export async function saveInstanceAction(formData: FormData): Promise<void> {
     where: { id: instanceId, client: { id: clientId, practitionerId } },
     include: { template: true },
   });
-  if (!instance) redirect(`/clients/${clientId}/formulaires`);
+  if (!instance) return { error: "Formulaire introuvable." };
 
   const fields = parseFields(instance.template.fields);
   const answers: Record<string, unknown> = {};
@@ -65,6 +74,7 @@ export async function saveInstanceAction(formData: FormData): Promise<void> {
   });
   revalidatePath(`/clients/${clientId}/formulaires/${instance.id}`);
   revalidatePath(`/clients/${clientId}/formulaires`);
+  return { ok: true, completed: complete };
 }
 
 // --- Partager au client (lien magique + email) ------------------------------

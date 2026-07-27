@@ -19,6 +19,9 @@ const asJson = (v: unknown) => v as Prisma.InputJsonValue;
 // --- Créer un modèle vierge (personnel) ------------------------------------
 export async function createTemplateAction(): Promise<void> {
   const practitionerId = await requireTenantId();
+  // Nom par défaut unique (évite deux « Nouveau modèle » identiques).
+  const count = await prisma.formTemplate.count({ where: { practitionerId, isLatest: true } });
+  const title = count === 0 ? "Nouveau modèle" : `Nouveau modèle ${count + 1}`;
   const tpl = await prisma.formTemplate.create({
     data: {
       practitionerId,
@@ -26,7 +29,7 @@ export async function createTemplateAction(): Promise<void> {
       version: 1,
       isLatest: true,
       status: "PERSONAL",
-      title: "Nouveau modèle",
+      title,
       fields: asJson([emptyField(randomUUID())]),
     },
   });
@@ -85,6 +88,18 @@ export async function updateTemplateAction(_prev: ActionState, formData: FormDat
   });
   if (!tpl) return { error: "Modèle introuvable ou non modifiable." };
 
+  // #9 : deux modèles ne peuvent pas porter le même nom (insensible à la casse).
+  const duplicate = await prisma.formTemplate.findFirst({
+    where: {
+      practitionerId,
+      isLatest: true,
+      title: { equals: meta.data.title, mode: "insensitive" },
+      groupId: { not: tpl.groupId },
+    },
+    select: { id: true },
+  });
+  if (duplicate) return { error: "Un autre modèle porte déjà ce nom. Choisissez un titre différent." };
+
   const usedCount = await prisma.formInstance.count({ where: { templateId: tpl.id } });
 
   const data = {
@@ -95,9 +110,9 @@ export async function updateTemplateAction(_prev: ActionState, formData: FormDat
 
   if (usedCount > 0) {
     // Déjà utilisé → nouvelle version ; les instances existantes restent figées.
-    const next = await prisma.$transaction(async (tx) => {
+    await prisma.$transaction(async (tx) => {
       await tx.formTemplate.update({ where: { id: tpl.id }, data: { isLatest: false } });
-      return tx.formTemplate.create({
+      await tx.formTemplate.create({
         data: {
           practitionerId,
           groupId: tpl.groupId,
@@ -108,14 +123,13 @@ export async function updateTemplateAction(_prev: ActionState, formData: FormDat
         },
       });
     });
-    revalidatePath("/library");
-    redirect(`/library/${next.id}`);
+  } else {
+    await prisma.formTemplate.update({ where: { id: tpl.id }, data });
   }
 
-  await prisma.formTemplate.update({ where: { id: tpl.id }, data });
+  // #10 : après enregistrement, on retourne à la liste des modèles.
   revalidatePath("/library");
-  revalidatePath(`/library/${tpl.id}`);
-  return { ok: true };
+  redirect("/library");
 }
 
 // --- Supprimer un modèle personnel -----------------------------------------

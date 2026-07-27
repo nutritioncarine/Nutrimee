@@ -47,10 +47,17 @@ export function FormBuilder({ templateId, title, description, initialFields }: P
     });
   }
 
+  // Nettoyage au moment de l'envoi (les options peuvent contenir des lignes vides
+  // pendant la saisie ; on les retire seulement ici).
+  const cleanedFields = fields.map((f) => ({
+    ...f,
+    options: f.options ? f.options.map((o) => o.trim()).filter(Boolean) : undefined,
+  }));
+
   return (
     <form action={action} className="space-y-6">
       <input type="hidden" name="templateId" value={templateId} />
-      <input type="hidden" name="fields" value={JSON.stringify(fields)} />
+      <input type="hidden" name="fields" value={JSON.stringify(cleanedFields)} />
 
       <FormError message={state.error} />
       {state.ok ? <p className="text-sm font-medium text-primary">Modèle enregistré ✓</p> : null}
@@ -109,12 +116,9 @@ export function FormBuilder({ templateId, title, description, initialFields }: P
                   Options (une par ligne)
                   <Textarea
                     value={(field.options ?? []).join("\n")}
-                    onChange={(e) =>
-                      patch(i, {
-                        options: e.target.value.split("\n").map((s) => s.trim()).filter(Boolean),
-                      })
-                    }
+                    onChange={(e) => patch(i, { options: e.target.value.split("\n") })}
                     placeholder={"Option 1\nOption 2"}
+                    rows={4}
                   />
                 </label>
               ) : null}
